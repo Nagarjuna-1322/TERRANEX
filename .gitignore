@@ -1,15 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.pytest_cache/
+uploads/
+
+# Node / Next.js
 node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
+.next/
+out/
+npm-debug.log*
+
+# Environment & Secrets
 .env
-.env.*
-!.env.example
-# Local project config
-firebase-applet-config.json
-firebase-blueprint.json
-metadata.json
-# Misc cache folders
-.gmp_cache/
+.env.local
+.env.*.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db

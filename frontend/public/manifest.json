@@ -1,0 +1,16 @@
+{
+  "name": "TerraNex — Flood & Road Accessibility",
+  "short_name": "TerraNex",
+  "description": "Know the Road. Avoid the Risk. Reach Safely.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#071224",
+  "theme_color": "#071224",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

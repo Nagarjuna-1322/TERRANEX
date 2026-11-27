@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --navy-950: #071224;
+  --navy-900: #0c1b33;
+  --navy-800: #13294b;
+  --status-accessible: #16a34a;
+  --status-caution: #d97706;
+  --status-blocked: #dc2626;
+  --status-unknown: #64748b;
+}
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}

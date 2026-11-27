@@ -42,7 +42,3 @@ cp .env.example .env
 docker compose up --build
 ```
 
-## Documentation
-- [Architecture & Data Flow](docs/ARCHITECTURE.md)
-- [Deployment Guide](docs/DEPLOYMENT.md)
-- API Docs (when running): `http://localhost:8000/docs`

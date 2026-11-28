@@ -1,13 +1,15 @@
 # TerraNex Deployment & Supabase Guide
 
-## 1. Using the Configured TERRANEX Supabase Backend (PostgreSQL + PostGIS)
-TerraNex's PostgreSQL + PostGIS schema (`terranex_initial_postgis_schema`) and baseline North East India corridors are deployed on the **TERRANEX** Supabase project (`ukrwdekdjqpxzgqkqeep`, `https://ukrwdekdjqpxzgqkqeep.supabase.co`).
+## 1. Using Supabase Backend (PostgreSQL + PostGIS)
+TerraNex's PostgreSQL + PostGIS schema (`terranex_initial_postgis_schema`) and baseline North East India corridors are deployed on your Supabase project.
 
-To connect the FastAPI backend directly to your **TERRANEX** Supabase Postgres database:
+To connect the FastAPI backend directly to your Supabase Postgres database:
 1. Copy `.env.example` to `backend/.env`.
-2. Set `DATABASE_URL`:
+2. Set `DATABASE_URL` and Supabase keys in `backend/.env` (never commit `.env` files):
    ```env
-   DATABASE_URL=postgresql+psycopg://postgres:<YOUR_SUPABASE_DB_PASSWORD>@db.ukrwdekdjqpxzgqkqeep.supabase.co:5432/postgres?sslmode=require
+   DATABASE_URL=postgresql+psycopg://postgres:<YOUR_SUPABASE_DB_PASSWORD>@db.<YOUR_PROJECT_REF>.supabase.co:5432/postgres?sslmode=require
+   SUPABASE_URL=https://<YOUR_PROJECT_REF>.supabase.co
+   SUPABASE_SECRET_KEY=<YOUR_SUPABASE_SECRET_KEY>
    ```
 3. Run `python -m app.seed` (or start `uvicorn app.main:app` which auto-seeds missing baseline records).
 
@@ -26,7 +28,7 @@ docker compose up --build -d
 3. Configure Environment Variables in Vercel Project Settings:
    - `NEXT_PUBLIC_API_URL`: Your deployed FastAPI backend URL (e.g., `https://api.terranex.yourdomain.com`)
    - `NEXT_PUBLIC_WS_URL`: Your deployed WebSocket URL (e.g., `wss://api.terranex.yourdomain.com`)
-   - `NEXT_PUBLIC_SUPABASE_URL`: `https://ukrwdekdjqpxzgqkqeep.supabase.co`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your TERRANEX Supabase anon key (see `frontend/.env.example`)
+   - `NEXT_PUBLIC_SUPABASE_URL`: `https://<YOUR_PROJECT_REF>.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase publishable/anon key
 4. Deploy!
 

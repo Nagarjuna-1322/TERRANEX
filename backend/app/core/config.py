@@ -29,13 +29,13 @@ class Settings(BaseSettings):
     OPEN_METEO_BASE_URL: str = "https://api.open-meteo.com/v1"
     WEATHER_CACHE_TTL_SECONDS: int = 900
 
-    # Supabase Server Integration (TERRANEX project: ukrwdekdjqpxzgqkqeep)
-    SUPABASE_URL: str = "https://ukrwdekdjqpxzgqkqeep.supabase.co"
+    # Supabase Server Integration (configured via .env / environment variables)
+    SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_PUBLISHABLE_KEY: str = ""
     SUPABASE_SECRET_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
-    SUPABASE_JWKS_URL: str = "https://ukrwdekdjqpxzgqkqeep.supabase.co/auth/v1/.well-known/jwks.json"
+    SUPABASE_JWKS_URL: str = ""
     SUPABASE_STORAGE_BUCKET: str = "terranex-evidence"
 
     SMTP_HOST: str = ""

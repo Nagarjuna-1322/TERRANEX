@@ -4,14 +4,23 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from pydantic import ValidationError
 
 os.environ["DATABASE_URL"] = "sqlite:///./test_terranex.db"
+os.environ["ENVIRONMENT"] = "test"
 
+from app.core.config import Settings  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.models import User  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seed import seed_database  # noqa: E402
 
 SQLALCHEMY_TEST_URL = "sqlite:///./test_terranex.db"
+TEST_USER_EMAIL = "traveler@example.test"
+TEST_USER_PASSWORD = "test-user-password"
+TEST_ADMIN_EMAIL = "admin@example.test"
+TEST_ADMIN_PASSWORD = "test-admin-password"
 engine = create_engine(SQLALCHEMY_TEST_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -33,6 +42,33 @@ def setup_test_db():
     Base.metadata.create_all(bind=engine)
     with TestingSessionLocal() as db:
         seed_database(db)
+        db.add_all(
+            [
+                User(
+                    name="Test Traveler",
+                    email=TEST_USER_EMAIL,
+                    password_hash=hash_password(TEST_USER_PASSWORD),
+                    role="public_user",
+                    verification_status="verified",
+                    email_verified=True,
+                    reliability_score=0.9,
+                    district="Kamrup",
+                    state="Assam",
+                ),
+                User(
+                    name="Test Administrator",
+                    email=TEST_ADMIN_EMAIL,
+                    password_hash=hash_password(TEST_ADMIN_PASSWORD),
+                    role="admin",
+                    verification_status="verified",
+                    email_verified=True,
+                    reliability_score=1.0,
+                    district="Kamrup",
+                    state="Assam",
+                ),
+            ]
+        )
+        db.commit()
     yield
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
@@ -47,6 +83,14 @@ def _login(email: str, password: str) -> str:
     resp = client.post("/api/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200
     return resp.json()["access_token"]
+
+
+def test_production_requires_a_configured_secret_key():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ENVIRONMENT="production", SECRET_KEY="")
+
+    generated = Settings(_env_file=None, ENVIRONMENT="test", SECRET_KEY="")
+    assert len(generated.SECRET_KEY) >= 32
 
 
 def test_health_and_public_roads():
@@ -101,8 +145,8 @@ def test_register_login_and_rbac():
 
 
 def test_incident_ai_duplicate_conflict_and_verification_flow():
-    user_token = _login("user@terranex.in", "User@12345")
-    admin_token = _login("admin@terranex.in", "Admin@12345")
+    user_token = _login(TEST_USER_EMAIL, TEST_USER_PASSWORD)
+    admin_token = _login(TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD)
 
     # Submit a flooded road report near AT Road (id 2, lat 26.178, lng 91.735)
     inc_resp = client.post(

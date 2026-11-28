@@ -1,5 +1,8 @@
 from functools import lru_cache
+import secrets
 from typing import List
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,7 +19,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./terranex.db"
 
-    SECRET_KEY: str = "terranex-dev-secret-key-change-in-production-32chars"
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -34,6 +37,20 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = "noreply@terranex.local"
+
+    @model_validator(mode="after")
+    def validate_secret_key(self):
+        secret_key = self.SECRET_KEY.strip()
+        if self.ENVIRONMENT.strip().lower() == "production":
+            if len(secret_key) < 32:
+                raise ValueError("SECRET_KEY must be set to at least 32 characters in production")
+            self.SECRET_KEY = secret_key
+        elif not secret_key:
+            # Development and tests get a process-local key instead of a known public default.
+            self.SECRET_KEY = secrets.token_urlsafe(48)
+        else:
+            self.SECRET_KEY = secret_key
+        return self
 
     @property
     def cors_origins_list(self) -> List[str]:

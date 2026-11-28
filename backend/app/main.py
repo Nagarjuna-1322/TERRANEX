@@ -61,6 +61,10 @@ def health_check():
         "service": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "database_backend": "postgresql" if "postgresql" in settings.DATABASE_URL else "sqlite",
+        "supabase_url": settings.SUPABASE_URL,
+        "supabase_storage_enabled": bool(
+            settings.SUPABASE_URL and (settings.SUPABASE_SECRET_KEY or settings.SUPABASE_SERVICE_ROLE_KEY)
+        ),
     }
 
 

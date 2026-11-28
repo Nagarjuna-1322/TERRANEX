@@ -23,6 +23,7 @@ from app.services.intelligence import (
     find_duplicate_incident,
     refresh_road_status_from_incidents,
 )
+from app.services.supabase_client import upload_to_supabase_storage
 from app.services.ws_manager import ws_manager
 from app.utils.geo import haversine_km
 
@@ -302,13 +303,21 @@ async def upload_evidence(
     if len(content) > max_bytes:
         raise HTTPException(status_code=400, detail=f"File exceeds {settings.MAX_UPLOAD_SIZE_MB} MB limit")
 
-    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     safe_name = f"inc_{incident_id}_{secrets.token_hex(8)}{ext}"
-    dest_path = os.path.join(settings.UPLOAD_DIR, safe_name)
-    with open(dest_path, "wb") as f:
-        f.write(content)
+    supabase_url = await upload_to_supabase_storage(
+        object_path=f"incidents/{incident_id}/{safe_name}",
+        content=content,
+        content_type=file.content_type or "image/jpeg",
+    )
 
-    file_url = f"/uploads/{safe_name}"
+    if supabase_url:
+        file_url = supabase_url
+    else:
+        os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+        dest_path = os.path.join(settings.UPLOAD_DIR, safe_name)
+        with open(dest_path, "wb") as f:
+            f.write(content)
+        file_url = f"/uploads/{safe_name}"
     ev = IncidentEvidence(
         incident_id=incident_id,
         file_url=file_url,

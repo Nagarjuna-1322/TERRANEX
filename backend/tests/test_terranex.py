@@ -17,9 +17,9 @@ from app.main import app  # noqa: E402
 from app.seed import seed_database  # noqa: E402
 
 SQLALCHEMY_TEST_URL = "sqlite:///./test_terranex.db"
-TEST_USER_EMAIL = "traveler@example.test"
+TEST_USER_EMAIL = "test-traveler@example.com"
 TEST_USER_PASSWORD = "test-user-password"
-TEST_ADMIN_EMAIL = "admin@example.test"
+TEST_ADMIN_EMAIL = "test-admin@example.com"
 TEST_ADMIN_PASSWORD = "test-admin-password"
 engine = create_engine(SQLALCHEMY_TEST_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

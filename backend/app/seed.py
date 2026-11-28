@@ -2,16 +2,10 @@ import json
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from app.core.database import Base, SessionLocal, engine
-from app.core.security import hash_password
 from app.models import (
-    Incident,
-    IncidentReport,
-    Notification,
     Road,
     RoadStatus,
     SystemSetting,
-    User,
-    UserPreference,
 )
 from app.utils.geo import linestring_center
 
@@ -208,43 +202,7 @@ def seed_database(db: Session) -> None:
         if not db.get(SystemSetting, key):
             db.add(SystemSetting(key=key, value=value, description=desc))
 
-    # 2. Default accounts (admin, verified reporter, public user)
-    users_spec = [
-        ("TerraNex Authority Admin", "admin@terranex.in", "Admin@12345", "admin", "verified", True, 0.98, "Kamrup Metropolitan", "Assam"),
-        ("NE Flood Watch Reporter", "reporter@terranex.in", "Reporter@123", "verified_reporter", "verified", True, 0.90, "East Khasi Hills", "Meghalaya"),
-        ("Citizen Traveler", "user@terranex.in", "User@12345", "public_user", "verified", True, 0.70, "Kamrup Metropolitan", "Assam"),
-    ]
-    user_map: dict[str, User] = {}
-    for name, email, pw, role, vstatus, email_ver, rel, dist, state in users_spec:
-        existing = db.query(User).filter(User.email == email).first()
-        if not existing:
-            u = User(
-                name=name,
-                email=email,
-                password_hash=hash_password(pw),
-                role=role,
-                verification_status=vstatus,
-                email_verified=email_ver,
-                reliability_score=rel,
-                district=dist,
-                state=state,
-            )
-            db.add(u)
-            db.flush()
-            db.add(
-                UserPreference(
-                    user_id=u.id,
-                    preferred_location=f"{dist}, {state}",
-                    preferred_lat=26.1445,
-                    preferred_lng=91.7362,
-                    alert_radius_km=35.0,
-                )
-            )
-            user_map[email] = u
-        else:
-            user_map[email] = existing
-
-    # 3. Baseline North East India roads
+    # 2. Baseline North East India roads
     if db.query(Road).count() == 0:
         seeded_roads: list[Road] = []
         for item in NE_INDIA_ROADS:
@@ -282,96 +240,6 @@ def seed_database(db: Session) -> None:
             )
             db.add(status_rec)
             seeded_roads.append(road)
-
-        # 4. Sample baseline incidents linked to blocked/caution demo roads
-        reporter = user_map["reporter@terranex.in"]
-        admin = user_map["admin@terranex.in"]
-        demo_incidents = [
-            {
-                "road": seeded_roads[0],
-                "incident_type": "Waterlogging",
-                "title": "Partial waterlogging on GS Road near Rukminigaon",
-                "description": "Knee-deep stormwater accumulation in left lane; slow-moving traffic.",
-                "severity": "moderate",
-                "reported_accessibility": "CAUTION",
-                "vehicle_passability": "all_vehicles_slow",
-                "water_level_cm": 32.0,
-                "obstructions": "Stormwater runoff",
-                "verification_status": "verified",
-            },
-            {
-                "road": seeded_roads[2],
-                "incident_type": "Flooded Road",
-                "title": "Brahmaputra overflow across NH-715 near Kaziranga",
-                "description": "Over 75 cm floodwater crossing highway embankment. Traffic halted.",
-                "severity": "critical",
-                "reported_accessibility": "BLOCKED",
-                "vehicle_passability": "impassable",
-                "water_level_cm": 78.0,
-                "obstructions": "Deep floodwater current",
-                "verification_status": "verified",
-            },
-            {
-                "road": seeded_roads[4],
-                "incident_type": "Landslide",
-                "title": "Slope debris on Silchar-Haflong NH-27",
-                "description": "Mud and boulders cleared partially; single-lane cautious movement.",
-                "severity": "high",
-                "reported_accessibility": "CAUTION",
-                "vehicle_passability": "light_vehicles_only",
-                "water_level_cm": None,
-                "obstructions": "Loose boulders and mud",
-                "verification_status": "under_review",
-            },
-        ]
-        for inc_data in demo_incidents:
-            r = inc_data["road"]
-            inc = Incident(
-                incident_type=inc_data["incident_type"],
-                title=inc_data["title"],
-                description=inc_data["description"],
-                latitude=r.center_lat,
-                longitude=r.center_lng,
-                road_id=r.id,
-                road_name_input=r.road_name,
-                district=r.district,
-                state=r.state,
-                severity=inc_data["severity"],
-                reported_accessibility=inc_data["reported_accessibility"],
-                vehicle_passability=inc_data["vehicle_passability"],
-                water_level_cm=inc_data["water_level_cm"],
-                obstructions=inc_data["obstructions"],
-                verification_status=inc_data["verification_status"],
-                ai_classification=inc_data["incident_type"],
-                ai_confidence=82.0,
-                ai_explanation="Baseline demonstration incident for North East India GIS corridor.",
-                created_by=reporter.id,
-                observed_at=now - timedelta(minutes=45),
-            )
-            db.add(inc)
-            db.flush()
-            db.add(
-                IncidentReport(
-                    incident_id=inc.id,
-                    user_id=reporter.id,
-                    reported_condition=inc_data["reported_accessibility"],
-                    water_level_cm=inc_data["water_level_cm"],
-                    description=inc_data["description"],
-                    latitude=r.center_lat,
-                    longitude=r.center_lng,
-                )
-            )
-            db.add(
-                Notification(
-                    user_id=admin.id,
-                    title=f"Baseline Alert: {inc.incident_type}",
-                    message=f"{inc.title} ({r.district}, {r.state})",
-                    notification_type="road_alert",
-                    incident_id=inc.id,
-                    road_id=r.id,
-                    dedupe_key=f"seed-inc-{inc.id}",
-                )
-            )
 
     db.commit()
 

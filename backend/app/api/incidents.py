@@ -314,7 +314,10 @@ async def upload_evidence(
         file_url = supabase_url
     else:
         os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-        dest_path = os.path.join(settings.UPLOAD_DIR, safe_name)
+        upload_root = os.path.realpath(settings.UPLOAD_DIR)
+        dest_path = os.path.realpath(os.path.join(upload_root, safe_name))
+        if os.path.commonpath([upload_root, dest_path]) != upload_root:
+            raise HTTPException(status_code=400, detail="Invalid upload path")
         with open(dest_path, "wb") as f:
             f.write(content)
         file_url = f"/uploads/{safe_name}"
